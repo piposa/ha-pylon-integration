@@ -12,3 +12,5 @@ CONF_BATTERY_CAPACITY = "battery_capacity"
 DEFAULT_BATTERY_CAPACITY = 2.4 # kWh (US2000 standard)
 
 CONF_RS485 = "rs485"
+CONF_MODULES = "modules"  # {module id: nominal kWh or None}, detected by the config flow
+DEFAULT_BATTERY_CAPACITY = 2.4  # kWh (US2000 standard), last resort if a module reports nothing

@@ -17,8 +17,9 @@ def _load(name):
     return mod
 
 
-_load("structs")
+PylontechBattery = _load("structs").PylontechBattery
 PylontechParser = _load("parser").PylontechParser
+PylontechSystem = sys.modules["pylontech_serial.structs"].PylontechSystem
 
 OLD = (
     "Power Volt   Curr   Tempr  Tlow   Thigh  Vlow   Vhigh  Base.St  Volt.St  Curr.St  Temp.St  Coulomb  Time                 B.V.St   B.T.St\n"
@@ -181,3 +182,56 @@ def test_rs485_discovery_finds_numbered_modules_after_address_gaps(monkeypatch):
     monkeypatch.setattr(rs485, "read_command", read_address)
     monkeypatch.setattr(rs485, "_COMMAND_DELAY", 0)
     assert rs485.discover_modules(None) == (2, [1, 2, 5])
+def test_cell_voltage_min_max():
+    for raw in (OLD, NEW):
+        s = PylontechParser.parse_pwr(raw)
+        assert [(b.cell_voltage_min, b.cell_voltage_max) for b in s.batteries] == [(3.378, 3.381), (3.377, 3.38)]
+        assert (s.cell_voltage_min, s.cell_voltage_max) == (3.377, 3.381)
+
+
+def test_temp_and_states():
+    for raw in (OLD, NEW):
+        s = PylontechParser.parse_pwr(raw)
+        b = s.batteries[0]
+        assert (b.cell_temp_min, b.cell_temp_max) == (13.0, 14.0)
+        assert (b.voltage_state, b.current_state, b.temp_state) == ("Normal", "Normal", "Normal")
+        assert (s.cell_temp_min, s.cell_temp_max) == (13.0, 14.0)
+
+
+def test_parse_info_current_limits():
+    from_info = (
+        "Max Dischg Curr     : -100000mA\n"
+        "Max Charge Curr     : 102000mA\n"
+    )
+    s = PylontechBattery(2, 0, 0, 0, 0, "", 0, "", 0)
+    PylontechParser.parse_info(from_info, s)
+    assert (s.max_charge_current, s.max_discharge_current) == (102.0, 100.0)
+
+
+def test_parse_bat_remaining_capacity():
+    raw = "bat 1\r\n0   3379  4076  14000  Charge  Normal  Normal  Normal   89%   42586 mAH\r\n"
+    assert PylontechParser.parse_bat(raw) == 42.586
+    assert PylontechParser.parse_bat("nothing") is None
+
+
+def test_parse_info_module_identity():
+    raw = (
+        "info 2\n\r@\r\n\rDevice address      : 2\r\n\rDevice name         : US2KBPL\r\n"
+        "\rBoard version       : PHANTOMSAV10R03\r\n\rMain Soft version   : B66.6\r\n"
+        "\rBarcode             : PPTBH02400710243\r\n\r\r\n\rSpecification       : 48V/50AH\r\n"
+        "\rCell Number         : 15\r\n"
+    )
+    b = PylontechParser.parse_info(raw, PylontechBattery(2, 0, 0, 0, 0, "", 0, "", 0))
+    assert (b.model, b.barcode, b.fw_version, b.hw_version) == ("US2KBPL", "PPTBH02400710243", "B66.6", "PHANTOMSAV10R03")
+    assert (b.spec, b.cell_count) == ("48V/50AH", 15)
+
+
+def test_nominal_capacity_from_spec():
+    b = PylontechBattery(1, 0, 0, 0, 0, "", 0, "", 0)
+    assert (b.nominal_capacity_ah, b.nominal_energy_kwh) == (None, None)
+    b.spec = "48V/50AH"
+    assert (b.nominal_capacity_ah, b.nominal_energy_kwh) == (50.0, 2.4)
+    b.spec = "48V / 100Ah"
+    assert (b.nominal_capacity_ah, b.nominal_energy_kwh) == (100.0, 4.8)
+    b.spec = "garbage"
+    assert b.nominal_capacity_ah is None

@@ -5,13 +5,13 @@ import logging
 from homeassistant.components.usb import SerialDevice, async_register_serial_port_scanner
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse, callback
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 import voluptuous as vol
 
-from .const import DOMAIN, CONF_SERIAL_PORT, CONF_BAUD_RATE, CONF_POLL_INTERVAL, CONF_BATTERY_CAPACITY, CONF_RS485
+from .const import DOMAIN, CONF_SERIAL_PORT, CONF_BAUD_RATE, CONF_POLL_INTERVAL, CONF_MODULES, CONF_RS485
 from .coordinator import PylontechCoordinator
 
-PLATFORMS = ["sensor", "button", "switch", "number"]
+PLATFORMS = ["sensor", "button", "switch"]
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,6 +38,22 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 def _platforms(coordinator):
     return ["sensor"] if coordinator.rs485 else PLATFORMS
+_LEGACY_ENTITIES = (
+    ("number", "_capacity"),  # capacity is read from the battery
+    ("sensor", "_model"),  # now the device model
+    ("sensor", "_serial"),  # now the device serial number
+    ("sensor", "_fw_version"),  # now the device software version
+)
+
+
+def _remove_legacy_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Drop entities replaced by device properties or by automatic detection."""
+    registry = er.async_get(hass)
+    for ent in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if "_bat" in ent.unique_id and any(
+            ent.domain == domain and ent.unique_id.endswith(suffix) for domain, suffix in _LEGACY_ENTITIES
+        ):
+            registry.async_remove(ent.entity_id)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -47,13 +63,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     port = entry.options.get(CONF_SERIAL_PORT, entry.data.get(CONF_SERIAL_PORT))
     baud = entry.options.get(CONF_BAUD_RATE, entry.data.get(CONF_BAUD_RATE))
     interval = entry.options.get(CONF_POLL_INTERVAL, entry.data.get(CONF_POLL_INTERVAL))
-    # Battery capacity might be in data (old) or options (new)
-    capacity = entry.options.get(CONF_BATTERY_CAPACITY, entry.data.get(CONF_BATTERY_CAPACITY, 2.4))
+    _remove_legacy_entities(hass, entry)
 
-    rs485 = entry.options.get(CONF_RS485, entry.data.get(CONF_RS485, False))
-    coordinator = PylontechCoordinator(
-        hass, port, baud, interval, capacity, rs485=rs485
-    )
+    coordinator = PylontechCoordinator(hass, port, baud, interval, entry.data.get(CONF_MODULES),
+        rs485=entry.options.get(CONF_RS485, entry.data.get(CONF_RS485, False)))
 
     # Fetch initial data so we have data when entities subscribe
     await coordinator.async_config_entry_first_refresh()

@@ -5,7 +5,8 @@
         },
         "error": {
             "cannot_connect": "Failed to connect to the battery. Check the port and baud rate.",
-            "unknown": "Unexpected error"
+            "unknown": "Unexpected error",
+            "not_pylontech": "The device answered, but it doesn't look like a Pylontech battery. Check the port and that it is the Console port."
         },
         "step": {
             "user": {
@@ -23,7 +24,10 @@
                 "description": "Do you want to set up the Pylontech battery found on {device}?"
             }
         },
-        "flow_title": "{name}"
+        "flow_title": "{name}",
+        "progress": {
+            "probe": "Talking to the battery to check it and read the capacity of each module. This can take a few seconds."
+        }
     },
     "options": {
         "step": {
@@ -40,11 +44,24 @@
         },
         "error": {
             "cannot_connect": "Failed to connect to the battery. Check the port and baud rate.",
-            "unknown": "Unexpected error"
+            "unknown": "Unexpected error",
+            "not_pylontech": "The device answered, but it doesn't look like a Pylontech battery. Check the port and that it is the Console port."
         }
     },
     "entity": {
         "sensor": {
+            "sys_cell_volt_max": {
+                "name": "Max Cell Voltage"
+            },
+            "sys_cell_volt_min": {
+                "name": "Min Cell Voltage"
+            },
+            "sys_cell_temp_max": {
+                "name": "Max Cell Temperature"
+            },
+            "sys_cell_temp_min": {
+                "name": "Min Cell Temperature"
+            },
             "sys_cycles": {
                 "name": "Cycles"
             },
@@ -62,18 +79,6 @@
             },
             "sys_power": {
                 "name": "Power"
-            },
-            "sys_cell_count": {
-                "name": "Cell Count"
-            },
-            "sys_fw_version": {
-                "name": "Firmware Version"
-            },
-            "sys_spec": {
-                "name": "Specification"
-            },
-            "sys_barcode": {
-                "name": "Barcode"
             },
             "sys_bms_time": {
                 "name": "BMS Time"
@@ -105,6 +110,30 @@
             "bat_raw": {
                 "name": "Raw Data"
             },
+            "bat_cell_volt_max": {
+                "name": "Max Cell Voltage"
+            },
+            "bat_cell_volt_min": {
+                "name": "Min Cell Voltage"
+            },
+            "bat_cell_temp_max": {
+                "name": "Max Cell Temperature"
+            },
+            "bat_cell_temp_min": {
+                "name": "Min Cell Temperature"
+            },
+            "bat_remaining_capacity": {
+                "name": "Remaining Capacity"
+            },
+            "bat_volt_state": {
+                "name": "Voltage State"
+            },
+            "bat_curr_state": {
+                "name": "Current State"
+            },
+            "bat_temp_state": {
+                "name": "Temperature State"
+            },
             "bat_soc": {
                 "name": "SOC"
             },
@@ -119,6 +148,30 @@
             },
             "bat_volt": {
                 "name": "Voltage"
+            },
+            "sys_cell_volt_diff": {
+                "name": "Cell Voltage Difference"
+            },
+            "bat_cell_volt_diff": {
+                "name": "Cell Voltage Difference"
+            },
+            "bat_max_charge_current": {
+                "name": "Max Charge Current"
+            },
+            "bat_max_discharge_current": {
+                "name": "Max Discharge Current"
+            },
+            "bat_cell_count": {
+                "name": "Cell Count"
+            },
+            "bat_spec": {
+                "name": "Specification"
+            },
+            "bat_nominal_capacity": {
+                "name": "Nominal Capacity"
+            },
+            "bat_nominal_energy": {
+                "name": "Nominal Energy"
             }
         },
         "button": {
@@ -129,11 +182,6 @@
         "switch": {
             "auto_sync_time": {
                 "name": "Auto Sync Time on Boot"
-            }
-        },
-        "number": {
-            "battery_capacity": {
-                "name": "Capacity"
             }
         }
     }

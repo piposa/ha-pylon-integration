@@ -5,7 +5,8 @@
         },
         "error": {
             "cannot_connect": "No s'ha pogut connectar amb la bateria. Comprova el port i la taxa de baud.",
-            "unknown": "Error inesperat"
+            "unknown": "Error inesperat",
+            "not_pylontech": "El dispositiu respon, però no sembla una bateria Pylontech. Comprova el port i que sigui el port Console."
         },
         "step": {
             "user": {
@@ -23,7 +24,10 @@
                 "description": "Vols configurar la bateria Pylontech trobada a {device}?"
             }
         },
-        "flow_title": "{name}"
+        "flow_title": "{name}",
+        "progress": {
+            "probe": "Parlant amb la bateria per comprovar-la i llegir la capacitat de cada mòdul. Pot trigar uns segons."
+        }
     },
     "options": {
         "step": {
@@ -40,11 +44,24 @@
         },
         "error": {
             "cannot_connect": "No s'ha pogut connectar amb la bateria. Comprova el port i la taxa de baud.",
-            "unknown": "Error inesperat"
+            "unknown": "Error inesperat",
+            "not_pylontech": "El dispositiu respon, però no sembla una bateria Pylontech. Comprova el port i que sigui el port Console."
         }
     },
     "entity": {
         "sensor": {
+            "sys_cell_volt_max": {
+                "name": "Voltatge màxim de cel·la"
+            },
+            "sys_cell_volt_min": {
+                "name": "Voltatge mínim de cel·la"
+            },
+            "sys_cell_temp_max": {
+                "name": "Temperatura màxima de cel·la"
+            },
+            "sys_cell_temp_min": {
+                "name": "Temperatura mínima de cel·la"
+            },
             "sys_cycles": {
                 "name": "Cicles"
             },
@@ -62,18 +79,6 @@
             },
             "sys_power": {
                 "name": "Potència"
-            },
-            "sys_cell_count": {
-                "name": "Nombre de Cel·les"
-            },
-            "sys_fw_version": {
-                "name": "Versió del Firmware"
-            },
-            "sys_spec": {
-                "name": "Especificació"
-            },
-            "sys_barcode": {
-                "name": "Codi de Barres"
             },
             "sys_bms_time": {
                 "name": "Hora BMS"
@@ -105,6 +110,30 @@
             "bat_raw": {
                 "name": "Dades en Brut"
             },
+            "bat_cell_volt_max": {
+                "name": "Voltatge màxim de cel·la"
+            },
+            "bat_cell_volt_min": {
+                "name": "Voltatge mínim de cel·la"
+            },
+            "bat_cell_temp_max": {
+                "name": "Temperatura màxima de cel·la"
+            },
+            "bat_cell_temp_min": {
+                "name": "Temperatura mínima de cel·la"
+            },
+            "bat_remaining_capacity": {
+                "name": "Capacitat restant"
+            },
+            "bat_volt_state": {
+                "name": "Estat de voltatge"
+            },
+            "bat_curr_state": {
+                "name": "Estat de corrent"
+            },
+            "bat_temp_state": {
+                "name": "Estat de temperatura"
+            },
             "bat_soc": {
                 "name": "SOC"
             },
@@ -119,6 +148,30 @@
             },
             "bat_volt": {
                 "name": "Voltatge"
+            },
+            "sys_cell_volt_diff": {
+                "name": "Diferència de tensió entre cel·les"
+            },
+            "bat_cell_volt_diff": {
+                "name": "Diferència de tensió entre cel·les"
+            },
+            "bat_max_charge_current": {
+                "name": "Corrent màxim de càrrega"
+            },
+            "bat_max_discharge_current": {
+                "name": "Corrent màxim de descàrrega"
+            },
+            "bat_cell_count": {
+                "name": "Nombre de Cel·les"
+            },
+            "bat_spec": {
+                "name": "Especificació"
+            },
+            "bat_nominal_capacity": {
+                "name": "Capacitat nominal"
+            },
+            "bat_nominal_energy": {
+                "name": "Energia nominal"
             }
         },
         "button": {
@@ -129,11 +182,6 @@
         "switch": {
             "auto_sync_time": {
                 "name": "Sincronització Automàtica en Arrancar"
-            }
-        },
-        "number": {
-            "battery_capacity": {
-                "name": "Capacitat"
             }
         }
     }

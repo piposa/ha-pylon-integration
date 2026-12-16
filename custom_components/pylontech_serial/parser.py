@@ -1,5 +1,6 @@
 import re
 import logging
+from typing import Optional
 from datetime import datetime
 from .structs import PylontechSystem, PylontechBattery
 
@@ -36,6 +37,12 @@ class PylontechParser:
                     voltage = int(parts[1]) / 1000.0
                     current = int(parts[2]) / 1000.0
                     temp = int(parts[3]) / 1000.0
+                    # Vlow/Vhigh (mV) sit at fixed positions in every known layout
+                    # (extra *.Id columns on newer firmware come after them).
+                    cell_min = int(parts[6]) / 1000.0
+                    cell_max = int(parts[7]) / 1000.0
+                    temp_min = int(parts[4]) / 1000.0
+                    temp_max = int(parts[5]) / 1000.0
                     # Coulomb (SOC) is the only token ending in '%'. Base.St is always
                     # 4 columns before it, regardless of firmware (older format:
                     # indexes 8/12, newer format with extra *.Id columns: 12/16).
@@ -45,6 +52,10 @@ class PylontechParser:
 
                     soc = int(parts[soc_idx].rstrip('%'))
                     status = parts[soc_idx - 4]
+                    # Volt.St, Curr.St, Temp.St follow Base.St directly
+                    volt_state = parts[soc_idx - 3]
+                    curr_state = parts[soc_idx - 2]
+                    temp_state = parts[soc_idx - 1]
 
                     power = round(voltage * current, 2)
                     
@@ -57,7 +68,14 @@ class PylontechParser:
                         status=status,
                         power=power,
                         raw=line.strip(),
-                        energy_stored=0.0
+                        energy_stored=0.0,
+                        cell_voltage_min=cell_min,
+                        cell_voltage_max=cell_max,
+                        cell_temp_min=temp_min,
+                        cell_temp_max=temp_max,
+                        voltage_state=volt_state,
+                        current_state=curr_state,
+                        temp_state=temp_state,
                     )
                     batteries.append(bat)
                     
@@ -74,16 +92,31 @@ class PylontechParser:
         current_system.raw = raw_text
         
         if valid_lines > 0:
-            current_system.voltage = round(total_voltage / valid_lines, 2)
+            current_system.voltage = round(total_voltage / valid_lines, 3)
             current_system.current = round(total_current, 2)
             current_system.soc = round(total_soc / valid_lines, 1)
+            current_system.cell_voltage_min = min(b.cell_voltage_min for b in batteries)
+            current_system.cell_voltage_max = max(b.cell_voltage_max for b in batteries)
+            current_system.cell_temp_min = min(b.cell_temp_min for b in batteries)
+            current_system.cell_temp_max = max(b.cell_temp_max for b in batteries)
             current_system.power = round(current_system.voltage * current_system.current, 1)
         
         return current_system
 
     @staticmethod
-    def parse_info(raw_text: str, system: PylontechSystem) -> PylontechSystem:
-        """Parses 'info' command output."""
+    def parse_bat(raw_text: str) -> Optional[float]:
+        """Parses 'bat <id>' output. Returns remaining capacity in Ah, or None.
+
+        Every cell row ends with e.g. "89%      42586 mAH"; the value is the
+        module's remaining capacity, so the first row is enough.
+        """
+        match = re.search(r"\d+%\s+(\d+)\s*mAH", raw_text, re.IGNORECASE)
+        return int(match.group(1)) / 1000.0 if match else None
+
+    @staticmethod
+    def parse_info(raw_text: str, target: PylontechBattery) -> PylontechBattery:
+        """Parses 'info <id>' command output into a module."""
+        system = target
         lines = raw_text.splitlines()
         for line in lines:
             if ":" in line:
@@ -104,9 +137,20 @@ class PylontechParser:
                 
                 if "manufacturer" in key: system.manufacturer = val
                 if "device name" in key or "model" in key: system.model = val
+                if "board version" in key: system.hw_version = val
                 if "main soft" in key or "sw_version" in key: system.fw_version = val
                 if "barcode" in key: system.barcode = val
                 if "specification" in key: system.spec = val
+                # Max Dischg Curr     : -100000mA
+                # Max Charge Curr     : 102000mA
+                if "max charge curr" in key or "max dischg curr" in key:
+                    m = re.search(r"-?\d+", val)
+                    if m:
+                        amps = abs(int(m.group())) / 1000.0
+                        if "charge" in key and "dischg" not in key:
+                            system.max_charge_current = amps
+                        else:
+                            system.max_discharge_current = amps
                 if "cell number" in key:
                     try:
                         system.cell_count = int(val)

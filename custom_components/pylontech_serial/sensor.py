@@ -35,7 +35,8 @@ async def async_setup_entry(
     entities.append(PylontechSystemSensor(
         coordinator, unique_id_prefix, "sys_volt", 
         UnitOfElectricPotential.VOLT, SensorDeviceClass.VOLTAGE, "voltage",
-        state_class=SensorStateClass.MEASUREMENT
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=3
     ))
     # Current
     entities.append(PylontechSystemSensor(
@@ -85,6 +86,40 @@ async def async_setup_entry(
         None, None, "cycles",
         state_class=SensorStateClass.MEASUREMENT
     ))
+    # Min / Max cell voltage (System)
+    entities.append(PylontechSystemSensor(
+        coordinator, unique_id_prefix, "sys_cell_volt_min",
+        UnitOfElectricPotential.VOLT, SensorDeviceClass.VOLTAGE, "cell_voltage_min",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=3
+    ))
+    entities.append(PylontechSystemSensor(
+        coordinator, unique_id_prefix, "sys_cell_volt_max",
+        UnitOfElectricPotential.VOLT, SensorDeviceClass.VOLTAGE, "cell_voltage_max",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=3
+    ))
+    # Cell imbalance (System, computed: max - min)
+    entities.append(PylontechSystemSensor(
+        coordinator, unique_id_prefix, "sys_cell_volt_diff",
+        UnitOfElectricPotential.MILLIVOLT, SensorDeviceClass.VOLTAGE, "cell_voltage_diff",
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        precision=0
+    ))
+    # Min / Max cell temperature (System)
+    entities.append(PylontechSystemSensor(
+        coordinator, unique_id_prefix, "sys_cell_temp_min",
+        UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, "cell_temp_min",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=0
+    ))
+    entities.append(PylontechSystemSensor(
+        coordinator, unique_id_prefix, "sys_cell_temp_max",
+        UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, "cell_temp_max",
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=0
+    ))
     # Raw Data (System)
     entities.append(PylontechSystemSensor(
         coordinator, unique_id_prefix, "sys_raw", 
@@ -93,11 +128,6 @@ async def async_setup_entry(
         entity_registry_enabled_default=False
     ))
 
-    # Info Sensors (Diagnostic)
-    entities.append(PylontechSystemSensor(coordinator, unique_id_prefix, "sys_cell_count", None, None, "cell_count", entity_category=EntityCategory.DIAGNOSTIC))
-    entities.append(PylontechSystemSensor(coordinator, unique_id_prefix, "sys_fw_version", None, None, "fw_version", entity_category=EntityCategory.DIAGNOSTIC))
-    entities.append(PylontechSystemSensor(coordinator, unique_id_prefix, "sys_spec", None, None, "spec", entity_category=EntityCategory.DIAGNOSTIC))
-    entities.append(PylontechSystemSensor(coordinator, unique_id_prefix, "sys_barcode", None, None, "barcode", entity_category=EntityCategory.DIAGNOSTIC))
     entities.append(PylontechSystemSensor(coordinator, unique_id_prefix, "sys_bms_time", None, None, "bms_time", entity_category=EntityCategory.DIAGNOSTIC))
 
 
@@ -109,14 +139,32 @@ async def async_setup_entry(
             bat_id = bat.sys_id
             
             # Standard Sensors
-            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "volt", UnitOfElectricPotential.VOLT, SensorDeviceClass.VOLTAGE, "voltage"))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "volt", UnitOfElectricPotential.VOLT, SensorDeviceClass.VOLTAGE, "voltage", precision=3))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "cell_volt_min", UnitOfElectricPotential.VOLT, SensorDeviceClass.VOLTAGE, "cell_voltage_min", precision=3))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "cell_volt_max", UnitOfElectricPotential.VOLT, SensorDeviceClass.VOLTAGE, "cell_voltage_max", precision=3))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "cell_volt_diff", UnitOfElectricPotential.MILLIVOLT, SensorDeviceClass.VOLTAGE, "cell_voltage_diff", entity_category=EntityCategory.DIAGNOSTIC, precision=0))
             entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "curr", UnitOfElectricCurrent.AMPERE, SensorDeviceClass.CURRENT, "current"))
             entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "temp", UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, "temperature"))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "cell_temp_min", UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, "cell_temp_min", precision=0))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "cell_temp_max", UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, "cell_temp_max", precision=0))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "remaining_capacity", "Ah", None, "remaining_capacity"))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "volt_state", None, None, "voltage_state", entity_category=EntityCategory.DIAGNOSTIC))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "curr_state", None, None, "current_state", entity_category=EntityCategory.DIAGNOSTIC))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "temp_state", None, None, "temp_state", entity_category=EntityCategory.DIAGNOSTIC))
             entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "soc", PERCENTAGE, SensorDeviceClass.BATTERY, "soc"))
             entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "power", UnitOfPower.WATT, SensorDeviceClass.POWER, "power"))
             entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "energy_stored", UnitOfEnergy.KILO_WATT_HOUR, SensorDeviceClass.ENERGY_STORAGE, "energy_stored"))
             entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "status", None, None, "status"))
             
+            # Module info (Diagnostic, from 'info <id>')
+            D = EntityCategory.DIAGNOSTIC
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "spec", None, None, "spec", entity_category=D))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "cell_count", None, None, "cell_count", entity_category=D))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "nominal_capacity", "Ah", None, "nominal_capacity_ah", entity_category=D))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "nominal_energy", UnitOfEnergy.KILO_WATT_HOUR, SensorDeviceClass.ENERGY_STORAGE, "nominal_energy_kwh", entity_category=D))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "max_charge_current", UnitOfElectricCurrent.AMPERE, SensorDeviceClass.CURRENT, "max_charge_current", entity_category=D))
+            entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "max_discharge_current", UnitOfElectricCurrent.AMPERE, SensorDeviceClass.CURRENT, "max_discharge_current", entity_category=D))
+
             # Diagnostic
             entities.append(PylontechBatterySensor(coordinator, unique_id_prefix, bat_id, "raw", None, None, "raw", entity_category=EntityCategory.DIAGNOSTIC, entity_registry_enabled_default=False))
 
@@ -126,7 +174,7 @@ async def async_setup_entry(
 class PylontechSystemSensor(PylontechSystemEntity, SensorEntity):
     """Representation of a System-wide Sensor."""
 
-    def __init__(self, coordinator, unique_id_prefix, key, unit, device_class, attr_name, state_class=None, entity_category=None, entity_registry_enabled_default=True):
+    def __init__(self, coordinator, unique_id_prefix, key, unit, device_class, attr_name, state_class=None, entity_category=None, entity_registry_enabled_default=True, precision=None):
         super().__init__(coordinator)
         self._attribute_key = attr_name # field name in struct
         self._unit = unit
@@ -134,6 +182,7 @@ class PylontechSystemSensor(PylontechSystemEntity, SensorEntity):
         self._attr_state_class = state_class
         self._attr_entity_category = entity_category
         self._attr_entity_registry_enabled_default = entity_registry_enabled_default
+        self._attr_suggested_display_precision = precision
         
         self._attr_unique_id = f"{unique_id_prefix}_{key}"
         self._attr_translation_key = key
@@ -151,26 +200,18 @@ class PylontechSystemSensor(PylontechSystemEntity, SensorEntity):
     def device_class(self):
         return self._device_class
     
-    @property
-    def extra_state_attributes(self):
-        # Update device info dynamically if available in data
-        if self.coordinator.data and self.coordinator.data.model:
-             # This is a bit hacky, HA reads device_info mostly at setup.
-             # But we can try to return updated info via the registry if we wanted.
-             pass
-        return {}
-
 
 class PylontechBatterySensor(PylontechBatteryEntity, SensorEntity):
     """Representation of a Per-Battery Sensor."""
 
-    def __init__(self, coordinator, unique_id_prefix, bat_id, suffix, unit, device_class, attr_name, entity_category=None, entity_registry_enabled_default=True):
+    def __init__(self, coordinator, unique_id_prefix, bat_id, suffix, unit, device_class, attr_name, entity_category=None, entity_registry_enabled_default=True, precision=None):
         super().__init__(coordinator, bat_id)
         self._attribute_key = attr_name
         self._unit = unit
         self._device_class = device_class
         self._attr_entity_category = entity_category
         self._attr_entity_registry_enabled_default = entity_registry_enabled_default
+        self._attr_suggested_display_precision = precision
         
         self._attr_unique_id = f"{unique_id_prefix}_bat{bat_id}_{suffix}"
         self._attr_translation_key = f"bat_{suffix}"
